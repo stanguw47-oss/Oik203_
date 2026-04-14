@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ОИК 203 · Семь районов — новая повестка · 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0c0c0e;
+  --surface: #141418;
+  --surface2: #1c1c22;
+  --border: rgba(255,255,255,0.06);
+  --text: #f0f0f5;
+  --sub: #7a7a8c;
+  --muted: #4a4a5a;
+  --accent: #5b6cf7;
+  --accent2: #a855f7;
+  --green: #22c55e;
+  --red: #ef4444;
+  --orange: #f59e0b;
+  --cyan: #06b6d4;
+  --pink: #ec4899;
+  --radius: 16px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; -webkit-font-smoothing:antialiased; }
+body { font-family:'Inter',system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; overflow-x:hidden; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:#333; border-radius:3px; }
+
+/* NAV */
+.nav {
+  position:fixed; top:0; left:0; right:0; z-index:1000;
+  background:rgba(12,12,14,0.85); backdrop-filter:blur(20px) saturate(1.8);
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 clamp(16px,3vw,48px); height:60px;
+}
+.nav-brand { font-weight:800; font-size:15px; letter-spacing:-.3px; display:flex; align-items:center; gap:10px; }
+.nav-brand span { color:var(--accent); }
+.nav-dot { width:8px; height:8px; border-radius:50%; background:var(--green); animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+.nav-links { display:flex; gap:2px; }
+.nav-links a { color:var(--sub); text-decoration:none; font-size:13px; font-weight:500; padding:8px 14px; border-radius:8px; transition:.2s; }
+.nav-links a:hover { color:var(--text); background:rgba(255,255,255,0.04); }
+@media(max-width:768px) { .nav-links { display:none; } }
+
+/* HERO */
+.hero {
+  min-height:100vh; display:flex; align-items:center; justify-content:center;
+  padding:120px clamp(16px,3vw,48px) 80px; position:relative;
+  background:#0c0c0e;
+}
+.hero::before {
+  content:''; position:absolute; top:0; left:0; right:0; bottom:0;
+  background:
+    radial-gradient(ellipse 50% 40% at 25% 30%, rgba(91,108,247,0.12), transparent),
+    radial-gradient(ellipse 40% 35% at 75% 60%, rgba(168,85,247,0.08), transparent),
+    radial-gradient(ellipse 60% 30% at 50% 90%, rgba(6,182,212,0.06), transparent);
+}
+.hero-inner { max-width:1200px; width:100%; position:relative; z-index:1; }
+.hero-tag {
+  display:inline-flex; align-items:center; gap:8px;
+  background:rgba(91,108,247,0.08); border:1px solid rgba(91,108,247,0.2);
+  color:var(--accent); border-radius:100px; padding:8px 20px;
+  font-size:12px; font-weight:600; letter-spacing:.5px; text-transform:uppercase; margin-bottom:32px;
+}
+.hero h1 {
+  font-size:clamp(2.8rem,6vw,5.5rem); font-weight:900; line-height:1;
+  letter-spacing:-2px; margin-bottom:28px;
+}
+.hero h1 .grad {
+  background:linear-gradient(135deg, #fff 0%, var(--accent) 40%, var(--accent2) 70%, var(--cyan) 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.hero-sub { font-size:clamp(1rem,1.8vw,1.3rem); color:var(--sub); max-width:640px; line-height:1.7; margin-bottom:48px; font-weight:400; }
+.hero-metrics {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:1px;
+  background:var(--border); border-radius:var(--radius); overflow:hidden; max-width:800px;
+}
+.hero-metric {
+  background:var(--surface); padding:24px 20px; text-align:center;
+}
+.hero-metric .val { font-size:1.8rem; font-weight:800; letter-spacing:-1px; }
+.hero-metric .lbl { font-size:11px; color:var(--sub); margin-top:4px; font-weight:500; text-transform:uppercase; letter-spacing:.5px; }
+
+/* SECTION */
+section { padding:clamp(60px,8vw,120px) clamp(16px,3vw,48px); }
+.container { max-width:1200px; margin:0 auto; }
+.sec-tag { font-size:11px; font-weight:700; letter-spacing:2px; color:var(--accent); text-transform:uppercase; margin-bottom:16px; }
+.sec-title { font-size:clamp(1.8rem,3.5vw,3rem); font-weight:800; line-height:1.1; letter-spacing:-1px; margin-bottom:16px; }
+.sec-desc { font-size:1.05rem; color:var(--sub); max-width:600px; line-height:1.7; margin-bottom:48px; }
+
+/* PHOTO GRID */
+.photo-strip {
+  display:grid; grid-template-columns:repeat(7,1fr); gap:2px; border-radius:var(--radius); overflow:hidden; margin-bottom:80px;
+}
+.photo-strip-item {
+  aspect-ratio:1/1.2; background-size:cover; background-position:center;
+  position:relative; overflow:hidden; cursor:pointer; transition:transform .4s;
+}
+.photo-strip-item:hover { transform:scale(1.03); z-index:2; }
+.photo-strip-item::after {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 50%);
+}
+.photo-strip-label {
+  position:absolute; bottom:12px; left:12px; right:12px; z-index:1;
+  font-size:11px; font-weight:700; letter-spacing:.5px; text-transform:uppercase;
+}
+@media(max-width:768px) { .photo-strip { grid-template-columns:repeat(3,1fr); } }
+
+/* CARD SYSTEM */
+.card {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:clamp(20px,3vw,32px); transition:border-color .3s, box-shadow .3s;
+}
+.card:hover { border-color:rgba(255,255,255,0.1); box-shadow:0 8px 40px rgba(0,0,0,0.3); }
+.card-label { font-size:11px; font-weight:600; letter-spacing:1px; text-transform:uppercase; margin-bottom:8px; }
+.card-title { font-size:1.1rem; font-weight:700; margin-bottom:8px; line-height:1.3; }
+.card-desc { font-size:0.88rem; color:var(--sub); line-height:1.6; }
+
+/* GRID */
+.g2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.g3 { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+.g4 { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:20px; }
+@media(max-width:900px) { .g2,.g3 { grid-template-columns:1fr; } }
+
+/* INITIATIVE CARDS */
+.init-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:28px; position:relative; overflow:hidden;
+  transition:transform .3s, border-color .3s, box-shadow .3s;
+}
+.init-card:hover { transform:translateY(-4px); border-color:rgba(255,255,255,0.12); box-shadow:0 16px 48px rgba(0,0,0,0.4); }
+.init-card .cat-dot { width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:8px; }
+.init-card .cat-label { font-size:11px; font-weight:600; letter-spacing:1px; text-transform:uppercase; margin-bottom:12px; display:flex; align-items:center; }
+.init-card h3 { font-size:1.05rem; font-weight:700; margin-bottom:8px; line-height:1.3; }
+.init-card p { font-size:0.85rem; color:var(--sub); line-height:1.6; margin-bottom:12px; }
+.init-card .tags { display:flex; flex-wrap:wrap; gap:6px; }
+.init-card .tag { font-size:10px; padding:4px 10px; border-radius:6px; background:rgba(255,255,255,0.04); color:var(--sub); font-weight:500; }
+.init-card .horizon { position:absolute; top:16px; right:16px; font-size:10px; font-weight:600; padding:4px 10px; border-radius:6px; }
+.h-fast { background:rgba(34,197,94,0.12); color:#4ade80; }
+.h-mid { background:rgba(245,158,11,0.12); color:#fbbf24; }
+.h-long { background:rgba(91,108,247,0.12); color:#818cf8; }
+
+/* FILTER */
+.filter-bar { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:32px; }
+.filter-btn {
+  padding:8px 20px; border-radius:100px; font-size:12px; font-weight:600;
+  border:1px solid var(--border); background:transparent;
+  color:var(--sub); cursor:pointer; transition:.2s; font-family:inherit;
+}
+.filter-btn:hover { border-color:var(--accent); color:var(--text); }
+.filter-btn.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+/* PARLIAMENT SECTION */
+.parl-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:24px; display:flex; flex-direction:column; gap:12px;
+}
+.parl-level { font-size:10px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 10px; border-radius:6px; display:inline-block; width:fit-content; }
+.parl-name { font-size:1rem; font-weight:700; }
+.parl-role { font-size:0.82rem; color:var(--sub); }
+.parl-bar { height:4px; border-radius:2px; background:var(--surface2); overflow:hidden; }
+.parl-bar-fill { height:100%; border-radius:2px; transition:width .6s; }
+
+/* MINDMAP CANVAS */
+.mm-wrap {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  overflow:hidden; position:relative; width:100%; height:600px;
+}
+#mm-canvas { width:100%; height:100%; cursor:grab; display:block; }
+#mm-canvas:active { cursor:grabbing; }
+.mm-controls { position:absolute; bottom:16px; right:16px; display:flex; gap:6px; }
+.mm-btn {
+  background:rgba(255,255,255,0.06); border:1px solid var(--border);
+  color:var(--text); width:36px; height:36px; border-radius:8px;
+  font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  font-family:inherit; transition:.2s;
+}
+.mm-btn:hover { background:rgba(255,255,255,0.1); }
+
+/* TOOLTIP */
+#tt {
+  position:fixed; background:rgba(12,12,14,0.96); border:1px solid rgba(255,255,255,0.1);
+  border-radius:12px; padding:16px 20px; max-width:320px; pointer-events:none;
+  opacity:0; transition:opacity .12s; z-index:9999; font-size:13px;
+  box-shadow:0 16px 48px rgba(0,0,0,0.6); backdrop-filter:blur(12px);
+}
+
+/* COMPARISON TABLE */
+.tbl { width:100%; border-collapse:collapse; font-size:0.82rem; }
+.tbl th { padding:12px 14px; font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--sub); border-bottom:1px solid var(--border); text-align:left; background:var(--surface2); }
+.tbl td { padding:12px 14px; border-bottom:1px solid var(--border); }
+.tbl tr:hover td { background:rgba(255,255,255,0.02); }
+.pill { display:inline-block; padding:3px 10px; border-radius:6px; font-size:10px; font-weight:600; }
+
+/* CHART */
+.chart-wrap { width:100%; min-height:200px; }
+
+/* QUOTE */
+.quote-section {
+  background:var(--surface); border-top:1px solid var(--border); border-bottom:1px solid var(--border);
+  padding:80px clamp(16px,3vw,48px);
+}
+.quote-inner { max-width:800px; margin:0 auto; text-align:center; }
+.quote-inner blockquote { font-size:clamp(1.2rem,2.5vw,1.8rem); font-weight:500; line-height:1.6; margin-bottom:20px; letter-spacing:-.3px; }
+.quote-inner cite { font-size:13px; color:var(--sub); font-style:normal; }
+
+footer {
+  padding:40px clamp(16px,3vw,48px); text-align:center; color:var(--muted); font-size:12px;
+  border-top:1px solid var(--border);
+}
+
+/* SCROLL ANIMATIONS */
+.reveal { opacity:0; transform:translateY(30px); transition:opacity .6s, transform .6s; }
+.reveal.visible { opacity:1; transform:none; }
+
+/* DIVIDER */
+.divider { height:1px; background:var(--border); margin:0; }
+</style>
+</head>
+<body>
+
+<div id="tt"></div>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-brand"><div class="nav-dot"></div><span>ОИК 203</span> · Аналитика 2026</div>
+  <div class="nav-links">
+    <a href="#districts">Районы</a>
+    <a href="#parliament">Парламентарии</a>
+    <a href="#mindmap">Майнд-карта</a>
+    <a href="#initiatives">Инициативы</a>
+    <a href="#comparison">Сравнение</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-tag">Избирательный округ 203 · Южный округ Москвы</div>
+    <h1><span class="grad">Семь районов.<br>Новая повестка.</span></h1>
+    <p class="hero-sub">Аналитическая платформа кандидата: градостроительные инициативы для молодёжи 16–35,
+    анализ работы парламентариев, сравнительный профиль семи районов ОИК 203 —
+    от Царицыно до Братеево.</p>
+    <div class="hero-metrics">
+      <div class="hero-metric"><div class="val" style="color:var(--accent)">~930K</div><div class="lbl">Жителей</div></div>
+      <div class="hero-metric"><div class="val" style="color:var(--accent2)">7</div><div class="lbl">Районов</div></div>
+      <div class="hero-metric"><div class="val" style="color:var(--cyan)">24</div><div class="lbl">Инициативы</div></div>
+      <div class="hero-metric"><div class="val" style="color:var(--green)">3</div><div class="lbl">Субцентра</div></div>
+      <div class="hero-metric"><div class="val" style="color:var(--orange)">12</div><div class="lbl">Ст. метро</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- PHOTO STRIP -->
+<div class="photo-strip">
+  <div class="photo-strip-item" style="background-image:url('https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Tsaritsyno_Grand_Palace_3.jpg/800px-Tsaritsyno_Grand_Palace_3.jpg')"><div class="photo-strip-label">Царицыно</div></div>
+  <div class="photo-strip-item" style="background-image:url('https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Borisovo_pond_overview.jpg/800px-Borisovo_pond_overview.jpg')"><div class="photo-strip-label">ОБ Южное</div></div>
+  <div class="photo-strip-item" style="background-image:url('https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Orekhovyj_bulvar.JPG/800px-Orekhovyj_bulvar.JPG')"><div class="photo-strip-label">ОБ Северное</div></div>
+  <div class="photo-strip-item" style="background-image:url('https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Biryulyovo_dendropark_01.jpg/800px-Biryulyovo_dendropark_01.jpg')"><div class="photo-strip-label">Бирюл. Вост.</div></div>
+  <div class="photo-strip-item" style="background-image:url('https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/Moscow%2C_TETs-26_%2831404996052%29.jpg/800px-Moscow%2C_TETs-26_%2831404996052%29.jpg')"><div class="photo-strip-label">Бирюл. Зап.</div></div>
+  <div class="photo-strip-item" style="background-image:url('https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Brateevo_park.jpg/800px-Brateevo_park.jpg')"><div class="photo-strip-label">Братеево</div></div>
+  <div class="photo-strip-item" style="background-image:url('https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Zyablikovo_District%2C_Moscow%2C_Russia_-_panoramio_%284%29.jpg/800px-Zyablikovo_District%2C_Moscow%2C_Russia_-_panoramio_%284%29.jpg')"><div class="photo-strip-label">Зябликово</div></div>
+</div>
+
+<!-- I. РАЙОНЫ -->
+<section id="districts">
+<div class="container reveal">
+  <div class="sec-tag">Раздел I · Портрет территории</div>
+  <div class="sec-title">Семь городов в городе</div>
+  <div class="sec-desc">Каждый район — отдельная городская единица со своей застройкой, проблемами и субцентром притяжения. Совокупное население округа сопоставимо с Краснодаром.</div>
+
+  <div class="g2" style="margin-bottom:32px;">
+    <div class="card">
+      <div class="card-label" style="color:var(--accent)">Население районов</div>
+      <div class="chart-wrap" id="ch-pop"></div>
+    </div>
+    <div class="card">
+      <div class="card-label" style="color:var(--accent2)">Плотность (чел./км²)</div>
+      <div class="chart-wrap" id="ch-density"></div>
+    </div>
+  </div>
+
+  <div class="g3" style="margin-bottom:32px;">
+    <div class="card" style="border-left:3px solid var(--pink);">
+      <div class="card-label" style="color:var(--pink)">Царицыно–Кантемировка</div>
+      <div class="card-title">Культурный субцентр</div>
+      <div class="card-desc">Музей-заповедник (405 га), ТД «Царицыно» (2 млн посещений/год). 50% жилья — хрущёвки 1960-х. Реновация, Бирюлёвская линия метро.</div>
+    </div>
+    <div class="card" style="border-left:3px solid var(--accent);">
+      <div class="card-label" style="color:var(--accent)">Орехово–Домодедовская</div>
+      <div class="card-title">Жилой субцентр</div>
+      <div class="card-desc">405 тыс. жителей, Ореховый бульвар 4,4 км, Борисовские пруды 86 га. Зябликово — рекордная плотность 30 500/км². Поликлиника №166 — хронические очереди.</div>
+    </div>
+    <div class="card" style="border-left:3px solid var(--orange);">
+      <div class="card-label" style="color:var(--orange)">Бирюлёво–Братеево</div>
+      <div class="card-title">Промышленный субцентр</div>
+      <div class="card-desc">350 тыс. жителей без метро (до 2028+). Промзона №28 (ТЭЦ-26, Экотехпром). Братеевская пойма 190 га, Бирюлёвский дендропарк 130 га.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label" style="color:var(--cyan)">Карта субцентров притяжения</div>
+    <div class="chart-wrap" id="ch-subcenter" style="min-height:340px;"></div>
+  </div>
+</div>
+</section>
+
+<div class="divider"></div>
+
+<!-- II. ПАРЛАМЕНТАРИИ -->
+<section id="parliament">
+<div class="container reveal">
+  <div class="sec-tag">Раздел II · Анализ власти</div>
+  <div class="sec-title">Парламентарии округа 203</div>
+  <div class="sec-desc">Многоуровневая система представительства: Госдума, Мосгордума, 7 муниципальных советов. Анализ активности и тематического фокуса.</div>
+
+  <div class="card" style="margin-bottom:32px;">
+    <div class="card-label" style="color:var(--accent)">Структура представительства</div>
+    <div style="overflow-x:auto;">
+      <table class="tbl">
+        <thead>
+          <tr><th>Уровень</th><th>Представитель / орган</th><th>Партия</th><th>Фокус деятельности</th><th>Оценка активности</th><th>Главная проблема</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="pill" style="background:rgba(91,108,247,0.15);color:#818cf8">Госдума</span></td>
+            <td><strong>Нифантьев Е.О.</strong></td>
+            <td>Единая Россия</td>
+            <td>Здравоохранение, фарминдустрия. Зам. пред. Комитета по охране здоровья</td>
+            <td><span class="pill" style="background:rgba(245,158,11,0.15);color:#fbbf24">Средняя</span></td>
+            <td style="font-size:11px;color:var(--sub)">Фокус на федеральной фарме, а не на инфраструктуре округа. Нет публичных градостроительных инициатив</td>
+          </tr>
+          <tr>
+            <td><span class="pill" style="background:rgba(168,85,247,0.15);color:#c084fc">Мосгордума</span></td>
+            <td><strong>Депутаты ЮАО (изб. 2024)</strong></td>
+            <td>Разные</td>
+            <td>Городская среда, ЖКХ, транспорт, социалка</td>
+            <td><span class="pill" style="background:rgba(245,158,11,0.15);color:#fbbf24">Средняя</span></td>
+            <td style="font-size:11px;color:var(--sub)">Работа «по обращениям», нет системных инициатив по развитию территории</td>
+          </tr>
+          <tr>
+            <td><span class="pill" style="background:rgba(34,197,94,0.15);color:#4ade80">Мун. совет</span></td>
+            <td><strong>7 советов · ~70 депутатов</strong></td>
+            <td>Преимущественно ЕР</td>
+            <td>Благоустройство, ЖКХ, местные события, детские площадки</td>
+            <td><span class="pill" style="background:rgba(239,68,68,0.15);color:#f87171">Низкая</span></td>
+            <td style="font-size:11px;color:var(--sub)">Минимальная публичность. Нет цифровых отчётов. Работа невидима для жителей 16–35 лет</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="g2" style="margin-bottom:32px;">
+    <div class="card">
+      <div class="card-label" style="color:var(--accent)">Тематический фокус vs. запросы жителей</div>
+      <div class="chart-wrap" id="ch-parl-focus" style="min-height:280px;"></div>
+    </div>
+    <div class="card">
+      <div class="card-label" style="color:var(--accent2)">Активность по уровням (усл. индекс)</div>
+      <div class="chart-wrap" id="ch-parl-activity" style="min-height:280px;"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label" style="color:var(--red)">Ключевые выводы</div>
+    <div style="font-size:0.9rem;color:var(--sub);line-height:1.8;">
+      <p><strong style="color:var(--text)">1. Разрыв «федеральный фокус vs. местные проблемы».</strong> Депутат Госдумы Нифантьев работает в Комитете по здравоохранению с акцентом на фарму (передвижные аптеки, просроченные лекарства). Градостроительные и инфраструктурные проблемы округа — загрязнение Борисовских прудов, отсутствие метро в Бирюлёво, промзона №28 — не входят в его публичную повестку.</p>
+      <p style="margin-top:12px;"><strong style="color:var(--text)">2. Невидимость муниципальных депутатов.</strong> ~70 муниципальных депутатов 7 округов практически не имеют публичного цифрового присутствия. Нет открытых отчётов о работе, нет дашбордов реализации инициатив. Для молодёжи 16–35 эти депутаты не существуют.</p>
+      <p style="margin-top:12px;"><strong style="color:var(--text)">3. Тривиальность повестки.</strong> Основные публичные действия — «приём населения», «ремонт детских площадок», «субботники». Ни один парламентарий округа не предложил системных инициатив в области тактического урбанизма, цифровой прозрачности, молодёжного соучастного проектирования.</p>
+      <p style="margin-top:12px;"><strong style="color:var(--text)">4. Бирюлёвская линия метро — упущенная возможность.</strong> Крупнейший инфраструктурный проект для 350 тыс. жителей (Бирюлёво + Братеево) не сопровождается депутатской программой интеграции новых станций в городскую ткань.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<div class="divider"></div>
+
+<!-- III. МАЙНД-КАРТА -->
+<section id="mindmap">
+<div class="container reveal">
+  <div class="sec-tag">Раздел III · Карта инициатив</div>
+  <div class="sec-title">Майнд-карта возможностей</div>
+  <div class="sec-desc">24 инициативы в 6 направлениях для 7 районов. Не популизм, не ямы в асфальте — градостроительные и общественные мероприятия нового типа.</div>
+
+  <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:24px;font-size:12px;">
+    <span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:#5b6cf7"></span> Урбанистика</span>
+    <span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:#22c55e"></span> Экология</span>
+    <span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:#a855f7"></span> Цифровая среда</span>
+    <span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:#f59e0b"></span> Публичные пространства</span>
+    <span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:#ef4444"></span> Мобильность</span>
+    <span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:#06b6d4"></span> Сообщество</span>
+  </div>
+  <div class="mm-wrap">
+    <canvas id="mm-canvas"></canvas>
+    <div class="mm-controls">
+      <button class="mm-btn" id="mm-in">+</button>
+      <button class="mm-btn" id="mm-out">−</button>
+      <button class="mm-btn" id="mm-reset">⌀</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<div class="quote-section">
+  <div class="quote-inner">
+    <blockquote>«Молодёжная урбанистика — это не скейт-парки в каждом дворе. Это сеть пространств, где можно работать, создавать и влиять на облик района. Округ 203 заслуживает среды мирового уровня.»</blockquote>
+    <cite>Аналитическая платформа · ОИК 203 · 2026</cite>
+  </div>
+</div>
+
+<!-- IV. ИНИЦИАТИВЫ -->
+<section id="initiatives">
+<div class="container reveal">
+  <div class="sec-tag">Раздел IV · Программа действий</div>
+  <div class="sec-title">24 инициативы</div>
+  <div class="sec-desc">Нетривиальные, градостроительные, направленные на молодёжь. Каждая привязана к конкретным данным района и может быть реализована через депутатские инструменты.</div>
+
+  <div class="filter-bar" id="init-filter">
+    <button class="filter-btn active" data-f="all">Все</button>
+    <button class="filter-btn" data-f="urban">Урбанистика</button>
+    <button class="filter-btn" data-f="eco">Экология</button>
+    <button class="filter-btn" data-f="digital">Цифровая среда</button>
+    <button class="filter-btn" data-f="public">Пространства</button>
+    <button class="filter-btn" data-f="mobility">Мобильность</button>
+    <button class="filter-btn" data-f="community">Сообщество</button>
+  </div>
+  <div class="g4" id="init-grid"></div>
+</div>
+</section>
+
+<div class="divider"></div>
+
+<!-- V. СРАВНЕНИЕ -->
+<section id="comparison">
+<div class="container reveal">
+  <div class="sec-tag">Раздел V · Данные</div>
+  <div class="sec-title">Сравнительный профиль</div>
+  <div class="sec-desc">Семь районов в одной таблице — от плотности до экологии.</div>
+
+  <div class="card" style="margin-bottom:32px;">
+    <div class="card-label" style="color:var(--cyan)">Радар: профиль 7 районов</div>
+    <div class="chart-wrap" id="ch-radar" style="min-height:420px;"></div>
+    <div id="radar-leg" style="display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:12px;"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-label" style="color:var(--accent)">Сводная таблица</div>
+    <div style="overflow-x:auto;">
+      <table class="tbl" id="sum-tbl">
+        <thead><tr><th>Район</th><th>Население</th><th>Площадь</th><th>Плотность</th><th>Метро</th><th>Школы</th><th>Экология</th><th>Транспорт</th><th>Субцентр</th></tr></thead>
+        <tbody id="sum-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</section>
+
+<footer>
+  <strong style="color:var(--text)">ОИК 203 · Аналитическая платформа кандидата · 2026</strong><br>
+  Источники: mos.ru, data.mos.ru, duma.gov.ru, Мосстат, stroi.mos.ru, Мосэкомониторинг, Wikimedia Commons
+</footer>
+
+<script>
+// ═════════════════════════════════════════════════
+//  DATA
+// ═════════════════════════════════════════════════
+const D = [
+  {id:'bv',name:'Бирюлёво Восточное',s:'Бирюл. Вост.',pop:155000,area:1446,dens:10590,housing:2579,metro:0,schools:12,clinics:3,sports:15,eco:5,trans:3,green:145,col:'#f59e0b',sub:'Бирюл.–Братеево'},
+  {id:'bz',name:'Бирюлёво Западное',s:'Бирюл. Зап.',pop:86000,area:851,dens:10270,housing:1183,metro:0,schools:7,clinics:3,sports:8,eco:3,trans:2,green:25,col:'#ef4444',sub:'Бирюл.–Братеево'},
+  {id:'obs',name:'ОБ Северное',s:'ОБ Сев.',pop:125000,area:767,dens:16722,housing:1940,metro:2,schools:23,clinics:4,sports:12,eco:7,trans:7,green:32,col:'#5b6cf7',sub:'Орех.–Домод.'},
+  {id:'obu',name:'ОБ Южное',s:'ОБ Юж.',pop:148000,area:694,dens:21276,housing:2150,metro:1,schools:18,clinics:4,sports:14,eco:5,trans:6,green:140,col:'#a855f7',sub:'Орех.–Домод.'},
+  {id:'zy',name:'Зябликово',s:'Зябликово',pop:134000,area:436,dens:30516,housing:1882,metro:3,schools:10,clinics:4,sports:46,eco:5,trans:8,green:28,col:'#06b6d4',sub:'Орех.–Домод.'},
+  {id:'ca',name:'Царицыно',s:'Царицыно',pop:122000,area:832,dens:14655,housing:1837,metro:2,schools:11,clinics:4,sports:10,eco:7,trans:6,green:420,col:'#ec4899',sub:'Цариц.–Кант.'},
+  {id:'br',name:'Братеево',s:'Братеево',pop:110000,area:763,dens:13383,housing:1585,metro:2,schools:9,clinics:3,sports:12,eco:3,trans:5,green:210,col:'#22c55e',sub:'Бирюл.–Братеево'}
+];
+
+const CATS = {
+  urban:{name:'Урбанистика',col:'#5b6cf7'},
+  eco:{name:'Экология',col:'#22c55e'},
+  digital:{name:'Цифровая среда',col:'#a855f7'},
+  public:{name:'Публ. пространства',col:'#f59e0b'},
+  mobility:{name:'Мобильность',col:'#ef4444'},
+  community:{name:'Сообщество',col:'#06b6d4'}
+};
+
+const INITS = [
+  {cat:'urban',h:'long',title:'Тактический урбанизм: pop-up пространства у Борисовских прудов',desc:'Модульные инсталляции на 86 га набережной: уличные кафе, арт-объекты, outdoor-коворкинг. Быстрое тестирование гипотез без капстроительства.',tags:['ОБ Юж.','pop-up','арт'],dist:'obu'},
+  {cat:'urban',h:'mid',title:'Архитектурный конкурс дворов для студентов МАрхИ',desc:'Открытый конкурс на проектирование 7 дворов (по одному в каждом районе). Лучшие проекты — в управу. Молодёжь как авторы, не только потребители.',tags:['Все районы','конкурс','МАрхИ'],dist:'all'},
+  {cat:'urban',h:'mid',title:'Антропологический атлас округа',desc:'Пешеходный аудит + тепловые карты использования пространств всех 7 районов. Публичный атлас для data-driven депутатских запросов.',tags:['Все районы','исследование','данные'],dist:'all'},
+  {cat:'urban',h:'fast',title:'Реестр пустующих первых этажей',desc:'Карта нежилых помещений + льготная аренда для молодёжных проектов: мастерские, коворкинги, арт-резиденции.',tags:['Все районы','аренда','стартапы'],dist:'all'},
+  {cat:'eco',h:'long',title:'Ревитализация Борисовских прудов: молодёжный совет',desc:'Соучастное проектирование «living shoreline» с экологами и архитекторами. Воркшопы, концепция живого берега.',tags:['ОБ Юж.','пруды','ревитализация'],dist:'obu'},
+  {cat:'eco',h:'mid',title:'Зелёный коридор: 4 парка → 1 маршрут',desc:'Пешеходный зелёный коридор: Борисовские пруды → Ореховый бульвар → Яблоневый сад → Шипиловский парк.',tags:['ОБ Сев.','ОБ Юж.','Зябл.'],dist:'obs'},
+  {cat:'eco',h:'fast',title:'IoT-экомониторинг прудов: школьный проект',desc:'Датчики качества воды под управлением школьников. Публичный API + депутатские запросы на основе данных.',tags:['ОБ Юж.','IoT','школы'],dist:'obu'},
+  {cat:'eco',h:'fast',title:'Независимый аудит промзоны №28',desc:'Депутатский запрос на открытые данные о выбросах ТЭЦ-26 и Экотехпрома. Независимые датчики AQI в Бирюлёво.',tags:['Бирюл. Зап.','экология','промзона'],dist:'bz'},
+  {cat:'eco',h:'mid',title:'Карта биоразнообразия + iNaturalist',desc:'Краудсорсинг: молодёжные команды «биоразведчиков» от Дендропарка до Братеевской поймы.',tags:['Бирюл. Вост.','Братеево','краудсорсинг'],dist:'bv'},
+  {cat:'digital',h:'mid',title:'Открытый дашборд округа 203',desc:'Агрегированные данные в реальном времени: AQI, ремонты дворов, загруженность пространств, статус Бирюлёвской линии.',tags:['Все районы','open data','депутат'],dist:'all'},
+  {cat:'digital',h:'fast',title:'Цифровой паспорт дома в Telegram',desc:'Бот: по адресу → история ремонтов, рейтинг УК, план капремонта, контакты совета. Для молодых арендаторов.',tags:['ОБ Сев.','ОБ Юж.','Telegram'],dist:'obs'},
+  {cat:'digital',h:'mid',title:'Хакатон «ОИК 203 Hack»',desc:'Ежегодный хакатон: реальные задачи от управ и депутата. Призы — реализация прототипов. 7 районов = 7 треков.',tags:['Все районы','хакатон','IT'],dist:'all'},
+  {cat:'digital',h:'fast',title:'Интерактивная карта инициатив',desc:'Публичная карта всех проектов с геопривязкой, статусом и голосованием жителей за приоритеты.',tags:['Все районы','карта','голосование'],dist:'all'},
+  {cat:'public',h:'long',title:'Cultural hub на набережной Борисовских прудов',desc:'Полифункциональный центр: уличный кинотеатр, воркаут нового поколения, сцена для концертов, outdoor-коворкинг.',tags:['ОБ Юж.','набережная','культура'],dist:'obu'},
+  {cat:'public',h:'mid',title:'Арт-кварталы: муралы на торцах панелек',desc:'Программа легального стрит-арта на 290 МКД. Конкурс эскизов + молодые художники. Визуальная идентичность.',tags:['ОБ Сев.','ОБ Юж.','стрит-арт'],dist:'obs'},
+  {cat:'public',h:'fast',title:'Сезонная программа событий',desc:'Кинопоказы, своп-рынки, фудтраки, лекции урбанистов — бесплатно в 7 парках округа. Активация существующей инфраструктуры.',tags:['Все районы','события','культура'],dist:'all'},
+  {cat:'public',h:'mid',title:'Братеевская пойма 2.0: событийная программа',desc:'190 га благоустроено, но нет событийной программы. Спортивные марафоны, эко-фестивали, водные маршруты.',tags:['Братеево','пойма','спорт'],dist:'br'},
+  {cat:'mobility',h:'mid',title:'Велосипедный мастерплан округа',desc:'Непрерывная велосеть: Ореховый бульвар → зелёный коридор → Борисовские пруды → Братеево. Краудмэппинг опасных мест.',tags:['Все районы','велосипед','маршруты'],dist:'all'},
+  {cat:'mobility',h:'fast',title:'Аудит пешеходной среды: молодёжные команды',desc:'Краудсорсинг: опасные переходы, нерабочие фонари, барьеры для МГН. Карта + депутатские запросы.',tags:['Все районы','пешеходы','аудит'],dist:'all'},
+  {cat:'mobility',h:'long',title:'School streets: безопасные улицы у 90 школ',desc:'Временные ограничения движения + тактильная навигация + яркая разметка. Дети ходят в школу одни — родители свободнее.',tags:['Все районы','дети','безопасность'],dist:'all'},
+  {cat:'mobility',h:'mid',title:'Интеграция станций Бирюлёвской линии',desc:'Программа подготовки районов к 4 новым станциям: маршруты подвоза, навигация, пересадочные узлы, TOD-зоны.',tags:['Бирюл. Вост.','Бирюл. Зап.','Царицыно'],dist:'bv'},
+  {cat:'community',h:'fast',title:'Молодёжный совет округа 203',desc:'Координационный совет 16–35 при депутате: по одному представителю от каждого района. Соучастное бюджетирование.',tags:['Все районы','молодёжь','совет'],dist:'all'},
+  {cat:'community',h:'mid',title:'Грантовая программа «7 районов — 7 идей»',desc:'Ежегодный конкурс: по одному молодёжному проекту от каждого района получает грант и ресурсы на реализацию.',tags:['Все районы','гранты','проекты'],dist:'all'},
+  {cat:'community',h:'mid',title:'Межрайонный фестиваль «Город в городе»',desc:'Ежегодный фестиваль: каждый район представляет свою идентичность. Гастрономия, культура, урбанистика, спорт.',tags:['Все районы','фестиваль','идентичность'],dist:'all'}
+];
+
+// ═════════════════════════════════════════════════
+//  UTILITIES
+// ═════════════════════════════════════════════════
+const tt = document.getElementById('tt');
+function showTT(ev,h){tt.innerHTML=h;tt.style.opacity='1';tt.style.left=Math.min(ev.clientX+14,window.innerWidth-340)+'px';tt.style.top=(ev.clientY-30)+'px';}
+function hideTT(){tt.style.opacity='0';}
+
+// Scroll reveal
+const obs = new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');}),{threshold:0.1});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+// ═════════════════════════════════════════════════
+//  BAR CHART HELPER
+// ═════════════════════════════════════════════════
+function hBar(id,data,key,suf='',W=520,H=260){
+  const m={t:12,r:70,b:12,l:90},w=W-m.l-m.r,h=H-m.t-m.b;
+  const svg=d3.select('#'+id).append('svg').attr('width','100%').attr('viewBox',`0 0 ${W} ${H}`);
+  const g=svg.append('g').attr('transform',`translate(${m.l},${m.t})`);
+  const y=d3.scaleBand().domain(data.map(d=>d.s)).range([0,h]).padding(.3);
+  const x=d3.scaleLinear().domain([0,d3.max(data,d=>d[key])*1.15]).range([0,w]);
+  g.append('g').call(d3.axisLeft(y).tickSize(0)).selectAll('text').attr('fill','#7a7a8c').attr('font-size',11).attr('font-family','Inter');
+  g.selectAll('.domain,.tick line').remove();
+  g.selectAll('rect').data(data).enter().append('rect')
+    .attr('y',d=>y(d.s)).attr('x',0).attr('width',0).attr('height',y.bandwidth())
+    .attr('fill',d=>d.col).attr('rx',4).attr('opacity',.85)
+    .on('mouseover',(e,d)=>showTT(e,`<strong>${d.name}</strong><br>${d[key].toLocaleString('ru')}${suf}`))
+    .on('mouseout',hideTT)
+    .transition().duration(800).delay((_,i)=>i*60).attr('width',d=>x(d[key]));
+  g.selectAll('.lbl').data(data).enter().append('text')
+    .attr('x',d=>x(d[key])+6).attr('y',d=>y(d.s)+y.bandwidth()/2+4)
+    .attr('font-size',11).attr('fill','#f0f0f5').attr('font-weight','600').attr('font-family','Inter')
+    .text(d=>d[key].toLocaleString('ru')+suf);
+}
+hBar('ch-pop',D,'pop');
+hBar('ch-density',D,'dens',' /км²');
+
+// ═════════════════════════════════════════════════
+//  SUBCENTER BUBBLE
+// ═════════════════════════════════════════════════
+(function(){
+  const W=800,H=340;
+  const svg=d3.select('#ch-subcenter').append('svg').attr('width','100%').attr('viewBox',`0 0 ${W} ${H}`);
+  const scs=[
+    {name:'Царицыно–Кантемировка',col:'#ec4899',cx:160,cy:110,rx:120,ry:90,dists:['ca','bv']},
+    {name:'Орехово–Домодедовская',col:'#5b6cf7',cx:460,cy:160,rx:160,ry:110,dists:['obs','obu','zy']},
+    {name:'Бирюлёво–Братеево',col:'#f59e0b',cx:300,cy:280,rx:180,ry:70,dists:['bv','bz','br']}
+  ];
+  const dPos={ca:{x:130,y:80},bv:{x:210,y:130},obs:{x:390,y:110},obu:{x:490,y:155},zy:{x:530,y:220},bz:{x:200,y:290},br:{x:430,y:285}};
+
+  scs.forEach(sc=>{
+    svg.append('ellipse').attr('cx',sc.cx).attr('cy',sc.cy).attr('rx',sc.rx).attr('ry',sc.ry)
+      .attr('fill',sc.col+'12').attr('stroke',sc.col+'40').attr('stroke-width',1.5).attr('stroke-dasharray','6,4');
+    svg.append('text').attr('x',sc.cx).attr('y',sc.cy-sc.ry+16)
+      .attr('text-anchor','middle').attr('font-size',11).attr('font-weight','700').attr('font-family','Inter')
+      .attr('fill',sc.col).text(sc.name);
+  });
+  D.forEach(d=>{
+    const p=dPos[d.id]; if(!p) return;
+    const r=Math.sqrt(d.pop/1000)*1.8;
+    svg.append('circle').attr('cx',p.x).attr('cy',p.y).attr('r',r)
+      .attr('fill',d.col+'cc').attr('stroke',d.col).attr('stroke-width',2)
+      .on('mouseover',(e)=>showTT(e,`<strong>${d.name}</strong><br>${(d.pop/1000).toFixed(0)} тыс.`))
+      .on('mouseout',hideTT);
+    svg.append('text').attr('x',p.x).attr('y',p.y+r+14)
+      .attr('text-anchor','middle').attr('font-size',10).attr('fill','#7a7a8c').attr('font-family','Inter').text(d.s);
+  });
+})();
+
+// ═════════════════════════════════════════════════
+//  PARLIAMENT CHARTS
+// ═════════════════════════════════════════════════
+(function(){
+  // Focus chart: what deputies do vs what people need
+  const W=460,H=280,m={t:16,r:16,b:40,l:120};
+  const w=W-m.l-m.r,h=H-m.t-m.b;
+  const data=[
+    {topic:'Градостроительство',dep:5,people:85},
+    {topic:'Экология',dep:10,people:75},
+    {topic:'Транспорт',dep:15,people:80},
+    {topic:'ЖКХ',dep:35,people:70},
+    {topic:'Здравоохранение',dep:70,people:60},
+    {topic:'Детские площадки',dep:60,people:30},
+    {topic:'Цифровые сервисы',dep:5,people:65}
+  ];
+  const svg=d3.select('#ch-parl-focus').append('svg').attr('width','100%').attr('viewBox',`0 0 ${W} ${H}`);
+  const g=svg.append('g').attr('transform',`translate(${m.l},${m.t})`);
+  const y=d3.scaleBand().domain(data.map(d=>d.topic)).range([0,h]).padding(.25);
+  const x=d3.scaleLinear().domain([0,100]).range([0,w]);
+  g.append('g').call(d3.axisLeft(y).tickSize(0)).selectAll('text').attr('fill','#7a7a8c').attr('font-size',10).attr('font-family','Inter');
+  g.selectAll('.domain').remove();
+  // People bars (background)
+  g.selectAll('.pbg').data(data).enter().append('rect')
+    .attr('y',d=>y(d.topic)).attr('x',0).attr('width',d=>x(d.people)).attr('height',y.bandwidth())
+    .attr('fill','rgba(91,108,247,0.15)').attr('rx',3);
+  // Deputy bars
+  g.selectAll('.dep').data(data).enter().append('rect')
+    .attr('y',d=>y(d.topic)+y.bandwidth()*.2).attr('x',0).attr('width',d=>x(d.dep)).attr('height',y.bandwidth()*.6)
+    .attr('fill','#ef4444cc').attr('rx',3)
+    .on('mouseover',(e,d)=>showTT(e,`<strong>${d.topic}</strong><br>Фокус депутатов: ${d.dep}%<br>Запрос жителей: ${d.people}%`))
+    .on('mouseout',hideTT);
+  // Legend
+  const lg=svg.append('g').attr('transform',`translate(${m.l},${H-12})`);
+  [['rgba(91,108,247,0.4)','Запрос жителей'],['#ef4444','Фокус депутатов']].forEach(([c,t],i)=>{
+    lg.append('rect').attr('x',i*160).attr('y',0).attr('width',12).attr('height',12).attr('fill',c).attr('rx',2);
+    lg.append('text').attr('x',i*160+16).attr('y',10).attr('font-size',10).attr('fill','#7a7a8c').attr('font-family','Inter').text(t);
+  });
+})();
+
+(function(){
+  const data=[
+    {level:'Госдума',score:4,col:'#5b6cf7'},
+    {level:'Мосгордума',score:5,col:'#a855f7'},
+    {level:'Мун. советы',score:2,col:'#22c55e'}
+  ];
+  const W=460,H=280,m={t:16,r:80,b:16,l:120};
+  const w=W-m.l-m.r,h=H-m.t-m.b;
+  const svg=d3.select('#ch-parl-activity').append('svg').attr('width','100%').attr('viewBox',`0 0 ${W} ${H}`);
+  const g=svg.append('g').attr('transform',`translate(${m.l},${m.t})`);
+  const y=d3.scaleBand().domain(data.map(d=>d.level)).range([0,h]).padding(.4);
+  const x=d3.scaleLinear().domain([0,10]).range([0,w]);
+  g.append('g').call(d3.axisLeft(y).tickSize(0)).selectAll('text').attr('fill','#7a7a8c').attr('font-size',12).attr('font-family','Inter');
+  g.selectAll('.domain').remove();
+  // bg
+  g.selectAll('.bg').data(data).enter().append('rect')
+    .attr('y',d=>y(d.level)).attr('x',0).attr('width',x(10)).attr('height',y.bandwidth())
+    .attr('fill','rgba(255,255,255,0.03)').attr('rx',6);
+  g.selectAll('.bar').data(data).enter().append('rect')
+    .attr('y',d=>y(d.level)).attr('x',0).attr('width',0).attr('height',y.bandwidth())
+    .attr('fill',d=>d.col).attr('rx',6).attr('opacity',.8)
+    .transition().duration(800).attr('width',d=>x(d.score));
+  g.selectAll('.lbl').data(data).enter().append('text')
+    .attr('x',d=>x(d.score)+10).attr('y',d=>y(d.level)+y.bandwidth()/2+5)
+    .attr('font-size',18).attr('font-weight','800').attr('fill','#f0f0f5').attr('font-family','Inter')
+    .text(d=>d.score+'/10');
+})();
+
+// ═════════════════════════════════════════════════
+//  MINDMAP (Canvas)
+// ═════════════════════════════════════════════════
+(function(){
+  const canvas=document.getElementById('mm-canvas');
+  const wrap=canvas.parentElement;
+  const ctx=canvas.getContext('2d');
+  let W,H,scale=1,ox=0,oy=0,drag=false,dsx,dsy,dox,doy;
+
+  const catKeys=Object.keys(CATS);
+  const catAngles=catKeys.map((_,i)=>(Math.PI*2/catKeys.length)*i - Math.PI/2);
+  const CR=220,IR=140;
+
+  const nodes=[];
+  nodes.push({id:'root',x:0,y:0,r:50,label:'ОИК 203\n24 инициативы',col:'#fff',textCol:'#0c0c0e',type:'root'});
+
+  catKeys.forEach((key,ci)=>{
+    const a=catAngles[ci],cx=Math.cos(a)*CR,cy=Math.sin(a)*CR;
+    const cat=CATS[key];
+    nodes.push({id:'cat_'+key,x:cx,y:cy,r:38,label:cat.name,col:cat.col,textCol:'#fff',type:'cat',catKey:key});
+    const inits=INITS.filter(i=>i.cat===key);
+    inits.forEach((init,ii)=>{
+      const spread=inits.length===1?0:(ii/(inits.length-1)-.5)*.9;
+      const ia=a+spread;
+      const ix=cx+Math.cos(ia)*IR*(1+.15*Math.abs(spread));
+      const iy=cy+Math.sin(ia)*IR*(1+.15*Math.abs(spread));
+      nodes.push({id:init.title,x:ix,y:iy,r:18,label:init.title,col:cat.col,textCol:'#e2e8f0',type:'init',catKey:key,data:init});
+    });
+  });
+
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  nodes.forEach(n=>{minX=Math.min(minX,n.x-n.r);minY=Math.min(minY,n.y-n.r);maxX=Math.max(maxX,n.x+n.r);maxY=Math.max(maxY,n.y+n.r);});
+  const bw=maxX-minX,bh=maxY-minY;
+
+  function resize(){
+    const r=wrap.getBoundingClientRect();W=r.width;H=r.height;
+    canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;
+    canvas.style.width=W+'px';canvas.style.height=H+'px';
+    ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);draw();
+  }
+  function resetView(){
+    const r=wrap.getBoundingClientRect();
+    const s=Math.min(r.width/(bw+140),r.height/(bh+100))*.85;
+    scale=s;ox=r.width/2-(minX+bw/2)*s;oy=r.height/2-(minY+bh/2)*s;draw();
+  }
+  function w2s(x,y){return[x*scale+ox,y*scale+oy];}
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    const root=nodes.find(n=>n.type==='root');
+    const cats=nodes.filter(n=>n.type==='cat');
+    cats.forEach(cn=>{
+      const[rx,ry]=w2s(root.x,root.y),[cx,cy]=w2s(cn.x,cn.y);
+      ctx.beginPath();ctx.moveTo(rx,ry);ctx.lineTo(cx,cy);ctx.strokeStyle=cn.col+'44';ctx.lineWidth=2;ctx.stroke();
+      nodes.filter(n=>n.type==='init'&&n.catKey===cn.catKey).forEach(inn=>{
+        const[ix,iy]=w2s(inn.x,inn.y);
+        ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(ix,iy);ctx.strokeStyle=cn.col+'28';ctx.lineWidth=1.2;ctx.stroke();
+      });
+    });
+    nodes.forEach(n=>{
+      const[sx,sy]=w2s(n.x,n.y),sr=n.r*scale;
+      if(n.type==='root'){
+        const gr=ctx.createRadialGradient(sx,sy,0,sx,sy,sr);gr.addColorStop(0,'#fff');gr.addColorStop(1,'#c8d6ff');
+        ctx.beginPath();ctx.arc(sx,sy,sr,0,Math.PI*2);ctx.fillStyle=gr;ctx.shadowColor='rgba(91,108,247,0.5)';ctx.shadowBlur=24;ctx.fill();ctx.shadowBlur=0;
+        ctx.fillStyle='#0c0c0e';ctx.font=`bold ${Math.max(8,10*scale)}px Inter`;ctx.textAlign='center';ctx.textBaseline='middle';
+        n.label.split('\n').forEach((l,i,a)=>ctx.fillText(l,sx,sy+(i-(a.length-1)/2)*Math.max(8,13*scale)));
+      }else if(n.type==='cat'){
+        ctx.beginPath();ctx.arc(sx,sy,sr,0,Math.PI*2);ctx.fillStyle=n.col+'cc';
+        ctx.shadowColor=n.col+'66';ctx.shadowBlur=14;ctx.fill();ctx.shadowBlur=0;
+        ctx.fillStyle='#fff';ctx.font=`600 ${Math.max(7,9*scale)}px Inter`;ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(n.label,sx,sy);
+      }else{
+        const pad=Math.max(4,6*scale),maxW=Math.min(140*scale,180),fs=Math.max(6,8*scale);
+        ctx.font=`500 ${fs}px Inter`;
+        const words=n.label.split(' ');let lines=[],cur='';
+        words.forEach(w=>{const t=cur?cur+' '+w:w;if(ctx.measureText(t).width>maxW-pad*2&&cur){lines.push(cur);cur=w;}else cur=t;});
+        if(cur)lines.push(cur);lines=lines.slice(0,3);
+        const lh=Math.max(8,10*scale),tw=Math.min(maxW,Math.max(...lines.map(l=>ctx.measureText(l).width))+pad*2),th=lines.length*lh+pad;
+        const rx=sx-tw/2,ry2=sy-th/2;
+        ctx.beginPath();ctx.roundRect(rx,ry2,tw,th,Math.max(3,5*scale));
+        ctx.fillStyle=n.col+'18';ctx.strokeStyle=n.col+'88';ctx.lineWidth=1;ctx.fill();ctx.stroke();
+        ctx.fillStyle='#d0d0e0';ctx.textAlign='center';ctx.textBaseline='top';
+        lines.forEach((l,i)=>ctx.fillText(l,sx,sy-th/2+pad/2+i*lh));
+      }
+    });
+  }
+
+  canvas.addEventListener('mousemove',e=>{
+    if(drag){ox=dox+(e.clientX-dsx);oy=doy+(e.clientY-dsy);draw();return;}
+  });
+  canvas.addEventListener('mousedown',e=>{drag=true;dsx=e.clientX;dsy=e.clientY;dox=ox;doy=oy;canvas.style.cursor='grabbing';});
+  window.addEventListener('mouseup',()=>{drag=false;canvas.style.cursor='grab';});
+  canvas.addEventListener('wheel',e=>{
+    e.preventDefault();const rect=canvas.getBoundingClientRect();
+    const mx=e.clientX-rect.left,my=e.clientY-rect.top;
+    const d=e.deltaY<0?1.12:.89,ns=Math.min(Math.max(scale*d,.3),3);
+    ox=mx-(mx-ox)*(ns/scale);oy=my-(my-oy)*(ns/scale);scale=ns;draw();
+  },{passive:false});
+  // Touch
+  canvas.addEventListener('touchstart',e=>{if(e.touches.length===1){drag=true;dsx=e.touches[0].clientX;dsy=e.touches[0].clientY;dox=ox;doy=oy;}},{passive:true});
+  canvas.addEventListener('touchmove',e=>{if(e.touches.length===1&&drag){ox=dox+(e.touches[0].clientX-dsx);oy=doy+(e.touches[0].clientY-dsy);draw();}},{passive:true});
+  canvas.addEventListener('touchend',()=>{drag=false;},{passive:true});
+  document.getElementById('mm-in').addEventListener('click',()=>{scale=Math.min(scale*1.2,3);draw();});
+  document.getElementById('mm-out').addEventListener('click',()=>{scale=Math.max(scale/1.2,.3);draw();});
+  document.getElementById('mm-reset').addEventListener('click',resetView);
+  window.addEventListener('resize',resize);resize();setTimeout(resetView,150);
+})();
+
+// ═════════════════════════════════════════════════
+//  INITIATIVE CARDS
+// ═════════════════════════════════════════════════
+const hCls={fast:'h-fast',mid:'h-mid',long:'h-long'};
+const hLbl={fast:'Быстро',mid:'Среднеср.',long:'Долгоср.'};
+
+function buildInits(filter='all'){
+  const grid=document.getElementById('init-grid');grid.innerHTML='';
+  const list=filter==='all'?INITS:INITS.filter(i=>i.cat===filter);
+  list.forEach(init=>{
+    const cat=CATS[init.cat];
+    const el=document.createElement('div');el.className='init-card';
+    el.innerHTML=`
+      <span class="horizon ${hCls[init.h]}">${hLbl[init.h]}</span>
+      <div class="cat-label"><span class="cat-dot" style="background:${cat.col}"></span><span style="color:${cat.col}">${cat.name}</span></div>
+      <h3>${init.title}</h3>
+      <p>${init.desc}</p>
+      <div class="tags">${init.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+    `;
+    grid.appendChild(el);
+  });
+}
+buildInits();
+document.getElementById('init-filter').addEventListener('click',e=>{
+  const btn=e.target.closest('.filter-btn');if(!btn)return;
+  document.querySelectorAll('#init-filter .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');buildInits(btn.dataset.f);
+});
+
+// ═════════════════════════════════════════════════
+//  RADAR
+// ═════════════════════════════════════════════════
+(function(){
+  const dims=['Транспорт','Экология','Школы','Медицина','Спорт','Жилфонд'];
+  const W=600,H=420,cx=W/2,cy=H/2-10,R=155;
+  const svg=d3.select('#ch-radar').append('svg').attr('width','100%').attr('viewBox',`0 0 ${W} ${H}`);
+  const maxV={'Транспорт':10,'Экология':10,'Школы':d3.max(D,d=>d.schools),'Медицина':d3.max(D,d=>d.clinics),'Спорт':d3.max(D,d=>d.sports),'Жилфонд':d3.max(D,d=>d.housing)};
+  function gV(d,dim){const m={'Транспорт':d.trans,'Экология':d.eco,'Школы':d.schools,'Медицина':d.clinics,'Спорт':d.sports,'Жилфонд':d.housing};return m[dim]/maxV[dim];}
+
+  [.2,.4,.6,.8,1].forEach(f=>{
+    const pts=dims.map((_,i)=>{const a=(Math.PI*2/dims.length)*i-Math.PI/2;return[cx+Math.cos(a)*R*f,cy+Math.sin(a)*R*f];});
+    svg.append('polygon').attr('points',pts.map(p=>p.join(',')).join(' ')).attr('fill','none').attr('stroke','rgba(255,255,255,0.06)');
+  });
+  dims.forEach((_,i)=>{
+    const a=(Math.PI*2/dims.length)*i-Math.PI/2;
+    svg.append('line').attr('x1',cx).attr('y1',cy).attr('x2',cx+Math.cos(a)*R).attr('y2',cy+Math.sin(a)*R).attr('stroke','rgba(255,255,255,0.06)');
+    svg.append('text').attr('x',cx+Math.cos(a)*(R+20)).attr('y',cy+Math.sin(a)*(R+20))
+      .attr('text-anchor','middle').attr('dominant-baseline','middle').attr('font-size',11).attr('fill','#7a7a8c').attr('font-family','Inter').text(dims[i]);
+  });
+  D.forEach(d=>{
+    const pts=dims.map((dim,i)=>{const a=(Math.PI*2/dims.length)*i-Math.PI/2;const v=gV(d,dim);return[cx+Math.cos(a)*R*v,cy+Math.sin(a)*R*v];});
+    svg.append('polygon').attr('points',pts.map(p=>p.join(',')).join(' '))
+      .attr('fill',d.col+'25').attr('stroke',d.col).attr('stroke-width',1.5).attr('opacity',.7)
+      .on('mouseover',function(e){d3.select(this).attr('opacity',1).attr('stroke-width',3);showTT(e,`<strong>${d.name}</strong>`);})
+      .on('mouseout',function(){d3.select(this).attr('opacity',.7).attr('stroke-width',1.5);hideTT();});
+  });
+  const leg=document.getElementById('radar-leg');
+  D.forEach(d=>{leg.innerHTML+=`<span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:2px;background:${d.col}"></span><span style="color:#7a7a8c">${d.s}</span></span>`;});
+})();
+
+// ═════════════════════════════════════════════════
+//  SUMMARY TABLE
+// ═════════════════════════════════════════════════
+const sb=document.getElementById('sum-body');
+D.forEach(d=>{
+  const eC=d.eco>=7?'background:rgba(34,197,94,0.15);color:#4ade80':d.eco>=5?'background:rgba(245,158,11,0.15);color:#fbbf24':'background:rgba(239,68,68,0.15);color:#f87171';
+  const eL=d.eco>=7?'Хорошо':d.eco>=5?'Средне':'Плохо';
+  sb.innerHTML+=`<tr>
+    <td><strong style="color:${d.col}">${d.s}</strong></td>
+    <td>${(d.pop/1000).toFixed(0)} тыс.</td>
+    <td>${d.area} га</td>
+    <td>${d.dens.toLocaleString('ru')}</td>
+    <td>${d.metro}</td>
+    <td>${d.schools}</td>
+    <td><span class="pill" style="${eC}">${eL}</span></td>
+    <td>${d.trans}/10</td>
+    <td style="font-size:11px;color:var(--sub)">${d.sub}</td>
+  </tr>`;
+});
+</script>
+</body>
+</html>
